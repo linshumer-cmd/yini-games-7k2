@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bachelorette Charades</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600..800;1,600..800&family=Quicksand:wght@500..700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3A0F2E;--deep:#6B1D4F;--pearl:#FFF1F6;--foam:#FF9EC4;--lilac:#E3B5F5;--coral:#FFD1E3;--rose:#B0306A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:'Quicksand',system-ui,sans-serif;color:#FFF1F6}
+body{min-height:100dvh;background:radial-gradient(circle at 88% 8%,rgba(255,158,196,.28),transparent 40%),radial-gradient(circle at 8% 95%,rgba(227,181,245,.24),transparent 45%),linear-gradient(160deg,#3A0F2E,#6B1D4F) fixed;overscroll-behavior:none}
+h1,h2{font-family:'Playfair Display',serif;margin:0;line-height:1.1}
+h1{font-size:34px}
+h2{font-size:30px}
+.screen{display:none;min-height:100dvh;padding:20px;flex-direction:column;gap:16px;max-width:640px;margin:0 auto}
+.screen.on{display:flex}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--foam)}
+.muted{opacity:.8;font-size:15px;line-height:1.4}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+textarea,input,select{width:100%;font:inherit;font-size:17px;color:#FFF1F6;background:rgba(255,255,255,.08);border:2px solid rgba(255,158,196,.45);border-radius:16px;padding:12px 14px}
+textarea{min-height:200px;resize:vertical;line-height:1.4}
+select option{color:#3A0F2E}
+.row{display:flex;gap:12px}
+.row>*{flex:1}
+button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:999px;padding:14px 22px;cursor:pointer;color:var(--ink);background:var(--foam)}
+button.alt{background:rgba(255,255,255,.12);color:#FFF1F6;border:2px solid rgba(255,158,196,.45)}
+button.pink{background:var(--coral)}
+button.sm{font-size:14px;padding:9px 16px}
+button:disabled{opacity:.4}
+.grow{flex:1}
+.center{align-items:center;justify-content:center;text-align:center}
+.score{display:flex;gap:12px}
+.chip{flex:1;border-radius:20px;padding:12px;background:rgba(255,255,255,.08);border:2px solid rgba(255,158,196,.35);text-align:center}
+.chip b{display:block;font-size:34px;font-family:'Playfair Display',serif}
+.chip span{font-size:13px;font-weight:700}
+.chip.me{border-color:var(--coral);background:rgba(255,209,227,.18)}
+.big{font-family:'Playfair Display',serif;font-size:120px;font-weight:700;line-height:1}
+#play{max-width:none;padding:12px 16px;gap:10px;height:100dvh;min-height:0;overflow:hidden}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.hud .t{font-size:34px;font-family:'Playfair Display',serif}
+.hud .t.low{color:var(--coral);animation:p .6s ease-in-out infinite alternate}
+@keyframes p{to{transform:scale(1.15)}}
+#card{flex:1;border-radius:32px;background:linear-gradient(135deg,#FFC2DA,#FF9EC4 60%,#E3B5F5);color:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;min-height:0}
+#card.good{background:#FF8FBA}
+#card.skip{background:#E8D4F5}
+#word{font-family:'Playfair Display',serif;font-weight:800;line-height:1.1;overflow-wrap:normal;word-break:normal}
+#flash{position:absolute;top:14px;left:0;right:0;font-weight:700;font-size:22px;opacity:0;transition:opacity .15s}
+#card.good #flash,#card.skip #flash{opacity:1}
+.hint{font-size:13px;text-align:center;opacity:.8}
+ul.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.log li{border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:10px;font-weight:600}
+ul.log li.ok{border:2px solid rgba(255,158,196,.5);cursor:pointer}
+ul.log li.undone{text-decoration:line-through;opacity:.5;border:2px dashed rgba(255,158,196,.5);cursor:pointer}
+ul.log li.sk{opacity:.7}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;background:var(--pearl);color:var(--ink);border-radius:16px;padding:12px 16px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;text-align:center}
+#toast.on{opacity:1}
+@media (orientation:landscape) and (max-height:520px){
+#play{padding:44px 14px 8px;gap:6px}
+#phint{display:none}
+#card{min-height:0}
+#play button{padding:8px 18px;font-size:16px}
+.hud .t{font-size:28px}
+#menub{top:6px;left:6px}
+}
+#menub{position:fixed;top:10px;left:10px;z-index:5;display:none}
+.screen{padding-top:56px}
+#play{padding-top:52px}
+#modal{position:fixed;inset:0;background:rgba(30,5,20,.78);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#modal.on{display:flex}
+#mbox{width:100%;max-width:440px;max-height:90dvh;overflow:auto;background:#5A1842;border:2px solid rgba(255,158,196,.5);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="setup">
+  <div><div class="kicker">Yini's Bachelorette</div><h1>Charades</h1></div>
+  <p class="muted">Add your words, split into two teams, and pass the phone. Teams take turns acting out words until the deck runs out.</p>
+  <div>
+    <label for="words">Your words (one per line)</label>
+    <textarea id="words" placeholder="Veil&#10;First dance&#10;Cold feet&#10;..."></textarea>
+    <div class="row" style="margin-top:8px;align-items:center">
+      <span class="muted" id="wc" style="flex:2">0 words</span>
+      <button class="alt sm" id="sample">Reset list</button>
+      <button class="alt sm" id="clear">Clear</button>
+    </div>
+  </div>
+  <div class="row">
+    <div><label for="t1">Team 1</label><input id="t1" value="Team Coral" maxlength="20"></div>
+    <div><label for="t2">Team 2</label><input id="t2" value="Team Seafoam" maxlength="20"></div>
+  </div>
+  <div>
+    <label for="secs">Seconds per turn</label>
+    <select id="secs"><option>30</option><option>45</option><option selected>60</option><option>90</option></select>
+  </div>
+  <div class="row" style="align-items:center">
+    <span class="muted" style="flex:2" id="tiltmsg">Controls: swipe down or tap for a point, swipe up or tap to skip.</span>
+    <button class="alt sm" id="tilt">Try tilt mode</button>
+  </div>
+  <div class="row" style="align-items:center"><span class="muted" style="flex:2">Tilt strength</span><select id="tsens" style="flex:2"><option value="45">High (small flip)</option><option value="55">Medium</option><option value="65">Low (big flip)</option></select></div>
+  <div class="row" style="align-items:center"><span class="muted" style="flex:2" id="zread">Sensor: off</span><button class="alt sm" id="flip">Flip tilt direction</button></div>
+  <button id="go" class="grow" style="max-height:60px;margin-top:auto" disabled>Start game</button>
+</section>
+
+<section class="screen center" id="ready">
+  <div class="kicker">Up next</div>
+  <h2 id="rteam"></h2>
+  <div class="score" style="width:100%" id="rscore"></div>
+  <p class="muted" id="rleft"></p>
+  <p class="muted">One person holds the phone so only the actor sees the word. Everyone else on the team guesses.</p>
+  <button id="begin" style="font-size:22px;padding:18px 34px">Start turn</button>
+</section>
+
+<section class="screen center" id="cd"><div class="kicker">Get ready</div><div class="big" id="cdn">3</div></section>
+
+<section class="screen" id="play">
+  <div class="hud"><span id="pteam"></span><span class="t" id="ptime">60</span><span id="pscore"></span></div>
+  <div id="card"><div id="flash"></div><div id="word"></div></div>
+  <div class="row">
+    <button class="pink" id="skipb">Skip</button>
+    <button id="okb">Got it</button>
+  </div>
+  <div class="hint" id="phint">Swipe down or tap Got it = point. Swipe up or tap Skip = next word.</div>
+</section>
+
+<section class="screen" id="end">
+  <div><div class="kicker" id="eteam"></div><h2 id="etitle">Time's up</h2></div>
+  <p class="muted">Tap a correct word to undo it if it was a mistake.</p>
+  <ul class="log" id="elog"></ul>
+  <div class="score" id="escore"></div>
+  <button id="next" style="margin-top:auto">Next team</button>
+</section>
+
+<section class="screen center" id="final">
+  <div class="kicker">Final score</div>
+  <h1 id="fwin"></h1>
+  <div class="score" style="width:100%" id="fscore"></div>
+  <button id="again">Play again with the same words</button>
+  <button class="alt" id="edit">Edit words</button>
+</section>
+
+<button class="alt sm" id="menub">Menu</button>
+<div id="modal"><div id="mbox">
+  <h2>Game menu</h2>
+  <p class="muted" id="mstat"></p>
+  <div>
+    <label for="addw">Add more words (one per line)</label>
+    <textarea id="addw" style="min-height:90px" placeholder="Type new words here"></textarea>
+  </div>
+  <button class="alt" id="addgo">Add to the deck</button>
+  <button id="resume">Resume</button>
+  <button class="alt" id="restart">Restart game</button>
+  <button class="alt" id="exit">Exit to setup</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SAMPLE=["Veil","First dance","Bouquet toss","Cold feet","Honeymoon","Wedding cake","Something borrowed","Bridesmaid dress"];
+const S={deck:[],teams:[{n:"",s:0},{n:"",s:0}],cur:0,secs:60,turn:[],endAt:0,timer:null,word:null,tilt:false,armed:true,playing:false,lock:false};
+
+function show(id){S.screen=id;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));$('#menub').style.display=id==='setup'?'none':'block';window.scrollTo(0,0)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function parseWords(){const seen=new Set(),out=[];$('#words').value.split(/\n/).forEach(l=>{const w=l.trim();if(w&&!seen.has(w.toLowerCase())){seen.add(w.toLowerCase());out.push(w)}});return out}
+function beep(f,d){try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+function refresh(){const n=parseWords().length;$('#wc').textContent=n+(n===1?' word':' words');$('#go').disabled=n<2;store.set('words',$('#words').value);store.set('names',[$('#t1').value,$('#t2').value]);store.set('secs',$('#secs').value)}
+const WV=2;
+const DEFAULTS=["Veil", "Maui", "CFA", "Bloomberg terminal", "Iowa", "Triathlon", "Chagee", "Hot dog stand outside of USC", "Tennis", "Green hair", "Marshall's (USC)", "Wedding dress shopping", "Cake tasting", "Bestia", "Graduation with honors", "Pink Amex card", "Wedding day", "Chanel wallet", "Mazda Grand Touring", "Dazu", "Chongqing No. 1 High School", "Yacht charter", "Paula's Choice", "Snorkeling", "Straight bangs", "Pink Pony Club", "Walking down the aisle", "Saying \"I do\"", "Orloff", "Poke", "Something borrowed", "Engagement ring", "First dance"];
+(function(){
+  let lines=store.get('words',"").split(/\n/).map(x=>x.trim()).filter(Boolean);
+  if(store.get('wv',0)!==WV){lines=DEFAULTS.slice();store.set('wv',WV)}
+  $('#words').value=lines.join("\n");
+})();
+const nm=store.get('names',null);if(nm){$('#t1').value=nm[0];$('#t2').value=nm[1]}
+$('#secs').value=store.get('secs','60');
+['#words','#t1','#t2','#secs'].forEach(s=>$(s).addEventListener('input',refresh));
+$('#sample').onclick=()=>{$('#words').value=DEFAULTS.join("\n");refresh()};
+$('#clear').onclick=()=>{$('#words').value="";refresh()};
+refresh();
+
+function scoreHtml(el,highlight){el.innerHTML="";S.teams.forEach((t,i)=>{const d=document.createElement('div');d.className='chip'+(i===highlight?' me':'');d.innerHTML='<b></b><span></span>';d.firstChild.textContent=t.s;d.lastChild.textContent=t.n;el.appendChild(d)})}
+
+function startGame(){
+  const w=parseWords();S.deck=shuffle(w);
+  S.teams[0]={n:$('#t1').value.trim()||"Team 1",s:0};S.teams[1]={n:$('#t2').value.trim()||"Team 2",s:0};
+  S.cur=0;S.secs=parseInt($('#secs').value,10)||60;goReady();
+}
+function goReady(){
+  $('#rteam').textContent=S.teams[S.cur].n+", you're up";
+  scoreHtml($('#rscore'),S.cur);
+  $('#rleft').textContent=S.deck.length+(S.deck.length===1?' word':' words')+' left in the deck';
+  show('ready');
+}
+$('#go').onclick=startGame;
+$('#begin').onclick=()=>{
+  show('cd');let n=3;$('#cdn').textContent=n;beep(520,.1);
+  const iv=S.cdIv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);startTurn()}else{$('#cdn').textContent=n;beep(520,.1)}},800);
+};
+
+function fit(){
+  const w=$('#word'),c=$('#card');
+  const maxW=c.clientWidth-48,maxH=c.clientHeight-48;
+  if(maxW<=0||maxH<=0)return;
+  w.style.width=maxW+'px';
+  let lo=16,hi=Math.min(maxH,200);
+  for(let i=0;i<14;i++){const mid=(lo+hi)/2;w.style.fontSize=mid+'px';if(w.scrollHeight<=maxH&&w.scrollWidth<=maxW+1)lo=mid;else hi=mid}
+  w.style.fontSize=lo+'px';
+}
+function showWord(){S.word=S.deck[0];$('#word').textContent=S.word;fit()}
+function startTurn(){
+  S.turn=[];S.playing=true;S.armed=false;S.lock=false;
+  $('#pteam').textContent=S.teams[S.cur].n;$('#pscore').textContent=S.teams[S.cur].s+' pts';
+  $('#phint').textContent=S.tilt?'Flip the phone down = point, flip up = skip. Buttons and swipes work too.':'Swipe down or tap Got it = point. Swipe up or tap Skip = next word.';
+  show('play');showWord();
+  S.endAt=Date.now()+S.secs*1000;tick();clearInterval(S.timer);S.timer=setInterval(tick,200);
+}
+function tick(){
+  const left=Math.max(0,Math.ceil((S.endAt-Date.now())/1000));
+  const el=$('#ptime');el.textContent=left;el.classList.toggle('low',left<=10);
+  if(left<=0){endTurn()}
+}
+function flash(cls,txt){const c=$('#card');c.className=cls;$('#flash').textContent=txt;S.lock=true;setTimeout(()=>{c.className='';S.lock=false},260)}
+function correct(){
+  if(!S.playing||S.lock||!S.deck.length)return;
+  S.turn.push({w:S.deck.shift(),ok:true});S.teams[S.cur].s++;
+  $('#pscore').textContent=S.teams[S.cur].s+' pts';beep(880,.12);buzz(40);flash('good','+1 point');
+  if(!S.deck.length){endTurn();return}
+  setTimeout(showWord,120);
+}
+function skip(){
+  if(!S.playing||S.lock||!S.deck.length)return;
+  S.turn.push({w:S.deck[0],ok:false});S.deck.push(S.deck.shift());
+  beep(300,.1);flash('skip','Skip');setTimeout(showWord,120);
+}
+$('#okb').onclick=correct;$('#skipb').onclick=skip;
+
+let sx=0,sy=0;const card=$('#card');
+card.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+card.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)){dy>0?correct():skip()}},{passive:true});
+window.addEventListener('keydown',e=>{if(!S.playing)return;if(e.key==='ArrowDown'||e.key==='Enter')correct();if(e.key==='ArrowUp'||e.key==='ArrowRight')skip()});
+window.addEventListener('resize',()=>{if(S.screen==='play')fit()});window.addEventListener('orientationchange',()=>setTimeout(()=>{if(S.screen==='play')fit()},250));
+
+function endTurn(){
+  if(!S.playing)return;S.playing=false;clearInterval(S.timer);beep(200,.4);buzz([80,60,80]);
+  S.turn.forEach(x=>x.undone=false);renderEnd();show('end');
+}
+function renderEnd(){
+  $('#eteam').textContent=S.teams[S.cur].n;
+  const gained=S.turn.filter(x=>x.ok&&!x.undone).length;
+  $('#etitle').textContent=gained+(gained===1?' point':' points')+' this turn';
+  const ul=$('#elog');ul.innerHTML="";
+  if(!S.turn.length){const li=document.createElement('li');li.className='sk';li.textContent='No words this turn';ul.appendChild(li)}
+  S.turn.forEach(x=>{
+    const li=document.createElement('li');li.className=x.ok?(x.undone?'undone':'ok'):'sk';
+    const a=document.createElement('span'),b=document.createElement('span');a.textContent=x.w;b.textContent=x.ok?(x.undone?'undone':'+1'):'skipped';
+    li.append(a,b);
+    if(x.ok)li.onclick=()=>{
+      if(!x.undone){x.undone=true;S.teams[S.cur].s--;S.deck.push(x.w)}
+      else{const i=S.deck.indexOf(x.w);if(i>-1){S.deck.splice(i,1);x.undone=false;S.teams[S.cur].s++}}
+      renderEnd();
+    };
+    ul.appendChild(li);
+  });
+  scoreHtml($('#escore'),S.cur);
+  $('#next').textContent=S.deck.length?'Next team':'See results';
+}
+$('#next').onclick=()=>{
+  if(!S.deck.length){finish();return}
+  S.cur=1-S.cur;goReady();
+};
+function finish(){
+  const [a,b]=S.teams;
+  $('#fwin').textContent=a.s===b.s?"It's a tie!":(a.s>b.s?a.n:b.n)+' wins!';
+  scoreHtml($('#fscore'),a.s===b.s?-1:(a.s>b.s?0:1));show('final');
+}
+$('#again').onclick=startGame;
+$('#edit').onclick=()=>show('setup');
+
+function openMenu(){
+  S.mFrom=S.screen;
+  if(S.playing){S.left=Math.max(0,S.endAt-Date.now());clearInterval(S.timer);S.playing=false;S.mPaused=true}
+  if(S.screen==='cd')clearInterval(S.cdIv);
+  mstat();$('#modal').classList.add('on');
+}
+function mstat(){$('#mstat').textContent=S.teams[0].n+' '+S.teams[0].s+' | '+S.teams[1].n+' '+S.teams[1].s+' | '+S.deck.length+(S.deck.length===1?' word':' words')+' left'+(S.mPaused?' | timer paused':'')}
+function closeMenu(){
+  $('#modal').classList.remove('on');
+  if(S.mPaused){S.mPaused=false;S.endAt=Date.now()+S.left;S.playing=true;tick();clearInterval(S.timer);S.timer=setInterval(tick,200)}
+  else if(S.mFrom==='cd'){goReady()}
+}
+function hardStop(){clearInterval(S.timer);clearInterval(S.cdIv);S.playing=false;S.mPaused=false;$('#modal').classList.remove('on')}
+function confirmTap(btn,label,fn){let armed=false;btn.onclick=()=>{if(!armed){armed=true;btn.textContent='Tap again to confirm';setTimeout(()=>{armed=false;btn.textContent=label},3000)}else{armed=false;btn.textContent=label;fn()}}}
+$('#menub').onclick=openMenu;
+$('#resume').onclick=closeMenu;
+confirmTap($('#restart'),'Restart game',()=>{hardStop();startGame()});
+confirmTap($('#exit'),'Exit to setup',()=>{hardStop();show('setup')});
+$('#addgo').onclick=()=>{
+  const have=new Set(parseWords().map(w=>w.toLowerCase())),add=[];
+  $('#addw').value.split(/\n/).forEach(l=>{const w=l.trim();if(w&&!have.has(w.toLowerCase())){have.add(w.toLowerCase());add.push(w)}});
+  if(!add.length){toast('No new words to add');return}
+  const t=$('#words');t.value=(t.value.trim()?t.value.trim()+"\n":"")+add.join("\n");refresh();
+  shuffle(add).forEach(w=>{const L=S.deck.length;const i=L?1+Math.floor(Math.random()*L):0;S.deck.splice(i,0,w)});
+  $('#addw').value="";mstat();
+  if(S.screen==='end')renderEnd();
+  toast('Added '+add.length+(add.length===1?' word':' words'));
+};
+
+S.flip=store.get('flip',/iPhone|iPad|iPod/.test(navigator.userAgent));
+S.tiltAngle=store.get('tangle',55);$('#tsens').value=String(S.tiltAngle);$('#tsens').onchange=()=>{S.tiltAngle=+$('#tsens').value;store.set('tangle',S.tiltAngle)};
+function flipLabel(){$('#flip').textContent=S.flip?'Direction: flipped':'Flip tilt direction'}
+flipLabel();
+$('#flip').onclick=()=>{S.flip=!S.flip;store.set('flip',S.flip);flipLabel()};
+
+async function enableTilt(){
+  try{
+    if(typeof DeviceMotionEvent==='undefined'){toast("This browser can't read phone motion. Use swipes or buttons.");return}
+    if(typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){toast('Motion permission was declined.');return}}
+    let got=false;
+    let sm=0,since=0,lastFire=0;
+    const h=e=>{
+      const g=e.accelerationIncludingGravity;if(!g||g.z==null)return;got=true;
+      const x=g.x||0,y=g.y||0,z=g.z;
+      let ang=Math.atan2(z,Math.hypot(x,y))*180/Math.PI;
+      if(S.flip)ang=-ang;
+      sm=sm*0.7+ang*0.3;
+      const zr=$('#zread');if(zr)zr.textContent='Tilt angle: '+Math.round(sm)+'\u00b0 (screen to floor = negative)';
+      if(!S.tilt||!S.playing)return;
+      const now=Date.now(),T=S.tiltAngle||55;
+      if(Math.abs(sm)<25){S.armed=true;since=0;return}
+      if(!S.armed||now-lastFire<1000)return;
+      if(Math.abs(sm)>=T){
+        if(!since)since=now;
+        if(now-since>=200){S.armed=false;lastFire=now;since=0;if(sm<0)correct();else skip()}
+      }else since=0;
+    };
+    window.addEventListener('devicemotion',h);
+    S.tilt=true;$('#tilt').textContent='Tilt on';
+    setTimeout(()=>{if(!got){S.tilt=false;$('#tilt').textContent='Try tilt mode';window.removeEventListener('devicemotion',h);toast("No motion data. Open this over HTTPS and allow motion access, or use swipes.")}else{$('#tiltmsg').textContent='Tilt on: tilt down = point, tilt up = skip. Swipes work too.'}},1800);
+  }catch(e){toast("Tilt isn't available here. Use swipes or buttons.")}
+}
+$('#tilt').onclick=()=>{if(S.tilt){S.tilt=false;$('#tilt').textContent='Try tilt mode';$('#tiltmsg').textContent='Controls: swipe down or tap for a point, swipe up or tap to skip.'}else enableTilt()};
+})();
+</script>
+</body>
+</html>
