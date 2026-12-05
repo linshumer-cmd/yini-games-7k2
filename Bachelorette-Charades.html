@@ -99,6 +99,7 @@ ul.log li.sk{opacity:.7}
   </div>
   <div class="row" style="align-items:center"><span class="muted" style="flex:2">Tilt strength</span><select id="tsens" style="flex:2"><option value="45">High (small flip)</option><option value="55">Medium</option><option value="65">Low (big flip)</option></select></div>
   <div class="row" style="align-items:center"><span class="muted" style="flex:2" id="zread">Sensor: off</span><button class="alt sm" id="flip">Flip tilt direction</button></div>
+  <div class="row" style="align-items:center"><span class="muted" style="flex:2">Sound effects</span><button class="alt sm" id="snd">Sound: on</button></div>
   <button id="go" class="grow" style="max-height:60px;margin-top:auto" disabled>Start game</button>
 </section>
 
@@ -148,6 +149,7 @@ ul.log li.sk{opacity:.7}
     <textarea id="addw" style="min-height:90px" placeholder="Type new words here"></textarea>
   </div>
   <button class="alt" id="addgo">Add to the deck</button>
+  <button class="alt" id="sndm">Sound: on</button>
   <button id="resume">Resume</button>
   <button class="alt" id="restart">Restart game</button>
   <button class="alt" id="exit">Exit to setup</button>
@@ -165,7 +167,10 @@ function show(id){S.screen=id;document.querySelectorAll('.screen').forEach(e=>e.
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function parseWords(){const seen=new Set(),out=[];$('#words').value.split(/\n/).forEach(l=>{const w=l.trim();if(w&&!seen.has(w.toLowerCase())){seen.add(w.toLowerCase());out.push(w)}});return out}
-function beep(f,d){try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}}
+function ctx(){const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());if(c.state==='suspended')c.resume();return c}
+function tone(f1,f2,d,type,delay,vol){if(S.sound===false)return;try{const c=ctx(),t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f1,t);if(f2!==f1)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.22,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function beep(f,d){tone(f,f,d,'sine',0,.15)}
+function sfx(k){if(k==='good'){tone(660,660,.12,'sine',0,.3);tone(880,880,.12,'sine',.11,.3);tone(1320,1320,.24,'sine',.22,.3)}else{tone(420,160,.32,'triangle',0,.32)}}
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
 function refresh(){const n=parseWords().length;$('#wc').textContent=n+(n===1?' word':' words');$('#go').disabled=n<2;store.set('words',$('#words').value);store.set('names',[$('#t1').value,$('#t2').value]);store.set('secs',$('#secs').value)}
@@ -228,14 +233,14 @@ function flash(cls,txt){const c=$('#card');c.className=cls;$('#flash').textConte
 function correct(){
   if(!S.playing||S.lock||!S.deck.length)return;
   S.turn.push({w:S.deck.shift(),ok:true});S.teams[S.cur].s++;
-  $('#pscore').textContent=S.teams[S.cur].s+' pts';beep(880,.12);buzz(40);flash('good','+1 point');
+  $('#pscore').textContent=S.teams[S.cur].s+' pts';sfx('good');buzz(40);flash('good','+1 point');
   if(!S.deck.length){endTurn();return}
   setTimeout(showWord,120);
 }
 function skip(){
   if(!S.playing||S.lock||!S.deck.length)return;
   S.turn.push({w:S.deck[0],ok:false});S.deck.push(S.deck.shift());
-  beep(300,.1);flash('skip','Skip');setTimeout(showWord,120);
+  sfx('skip');buzz(25);flash('skip','Skip');setTimeout(showWord,120);
 }
 $('#okb').onclick=correct;$('#skipb').onclick=skip;
 
@@ -316,6 +321,11 @@ S.tiltAngle=store.get('tangle',55);$('#tsens').value=String(S.tiltAngle);$('#tse
 function flipLabel(){$('#flip').textContent=S.flip?'Direction: flipped':'Flip tilt direction'}
 flipLabel();
 $('#flip').onclick=()=>{S.flip=!S.flip;store.set('flip',S.flip);flipLabel()};
+
+S.sound=store.get('sound',true);
+function sndLabel(){const t='Sound: '+(S.sound===false?'off':'on');$('#snd').textContent=t;$('#sndm').textContent=t}
+function sndToggle(){S.sound=(S.sound===false);store.set('sound',S.sound);sndLabel();if(S.sound)sfx('good')}
+$('#snd').onclick=sndToggle;$('#sndm').onclick=sndToggle;sndLabel();
 
 async function enableTilt(){
   try{
